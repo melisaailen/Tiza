@@ -2391,6 +2391,16 @@ html:root:root:root:root,:root:root:root:root body{background:#fff!important;col
 :root:root:root:root #formats .gd .tr{right:0!important;top:40px!important;width:90px!important;height:90px!important}
 :root:root:root:root #formats .gd .co{right:260px!important;top:56px!important;width:70px!important;height:70px!important}
 :root:root:root:root #formats .gd .pl{right:40px!important;top:0!important}
+:root:root:root:root .callout.homesearch{display:flex;align-items:center;gap:12px;padding:0 18px!important;font-style:normal!important}
+:root:root:root:root .homesearch svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:#111;stroke-width:1.8;stroke-linecap:square}
+:root:root:root:root .homesearch input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;outline:0;font:400 15px/1.4 var(--body)!important;color:#111;padding:18px 0!important;border-radius:0!important;-webkit-appearance:none;appearance:none}
+:root:root:root:root .homesearch input::placeholder{color:#777;opacity:1}
+:root:root:root:root .homesearch:focus-within{box-shadow:0 0 0 3px rgba(17,17,17,.18)}
+:root:root:root:root .hs-count{font-size:13px!important;color:#555;margin:10px 0 0!important;min-height:18px}
+:root:root:root:root .cat[hidden]{display:none!important}
+:root:root:root:root .callout.homesearch{margin-left:0!important;width:100%;max-width:560px!important}
+@media(min-width:761px){:root:root:root:root .cv-title{left:calc(var(--pad) + 2vw + (var(--H) * .9 * .5 * .68))!important}}
+@media(min-width:761px){:root:root:root:root .chevbox{left:calc(var(--pad) + 2vw)!important}}
 
 </style>
 
@@ -2476,7 +2486,8 @@ html:root:root:root:root,:root:root:root:root body{background:#fff!important;col
         <div class="pic-txt">
           <h3>Un recorrido por la oferta de Rosario.</h3>
           <p>Cada área reúne carreras y lugares donde estudiarlas.</p>
-          <p class="callout">Elegí un área para explorarla y encontrar lo que se parece a vos.</p>
+          <div class="callout homesearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 L16 16"/></svg><input id="hq" type="search" autocomplete="off" placeholder="Buscá tu área: escribí una carrera o un tema" aria-label="Buscá tu área"></div>
+          <p class="hs-count" id="hqCount" aria-live="polite"></p>
         </div>
       </div>
       <div class="catgrid" id="catGrid"></div>
@@ -4112,6 +4123,30 @@ var BKPNG={"clasico": "iVBORw0KGgoAAAANSUhEUgAAAjAAAAE6CAMAAAA/XJimAAABIFBMVEX54
   }
   $('q').addEventListener('input', renderExplore);
   renderExplore();
+
+  /* ---- Buscador de áreas en la portada: filtra las tarjetas por coincidencia ---- */
+  (function(){
+    var hq = $('hq'), cnt = $('hqCount'), grid = $('catGrid'); if (!hq || !grid) return;
+    var cache = {};
+    function textOf(id){
+      if (!cache[id]){ var a = AREAS.filter(function(x){ return x.id === id; })[0]; cache[id] = a ? areaText(a) : ''; }
+      return cache[id];
+    }
+    function filtrar(){
+      var q = norm(hq.value), terms = q ? q.split(' ') : [], n = 0, first = null;
+      [].forEach.call(grid.querySelectorAll('.cat'), function(b){
+        var ok = !terms.length || terms.every(function(w){ return textOf(b.getAttribute('data-area')).indexOf(w) >= 0; });
+        b.hidden = !ok; if (ok){ n++; if (!first) first = b; }
+      });
+      cnt.textContent = !terms.length ? '' : (n ? n + (n === 1 ? ' área encontrada' : ' áreas encontradas') : 'No encontramos áreas con esa búsqueda. Probá con otra palabra.');
+      hq._first = n === 1 ? first : null;
+    }
+    hq.addEventListener('input', filtrar);
+    hq.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); if (hq._first) hq._first.click(); }
+      else if (e.key === 'Escape'){ hq.value = ''; filtrar(); }
+    });
+  })();
 
     (function(){
     var btn = document.querySelector('#explore .hlink'); if (!btn || btn.querySelector('.ntabs')) return;
